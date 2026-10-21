@@ -23,6 +23,7 @@ FORMULAE=(
   marksman ruff                                 # language servers, native
   yazi lf                                       # file managers
   shfmt stylua taplo                            # formatters (+ ruff above)
+  shellcheck                                    # bash lint (bash-language-server picks it up)
   tmux sesh                                     # tmux + session picker
   kubectl                                       # k8s
   bottom macmon                                 # system monitors (bottom's binary is btm)
@@ -250,7 +251,7 @@ phase_rust() {
     info "rustup (present)"
   else
     run_sh "curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y"
-    # shellcheck disable=SC1090
+    # shellcheck disable=SC1091
     [[ -f "$HOME/.cargo/env" ]] && source "$HOME/.cargo/env"
   fi
   have rustup || {

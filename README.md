@@ -89,6 +89,7 @@ CLI:
 - editors: helix, built from source — see the helix section below
 - file managers: `brew install yazi lf`
 - formatters: `brew install shfmt stylua taplo ruff` — plus `prettier`, which comes from nvm (node section below), not brew
+- bash lint: `brew install shellcheck` — bash-language-server runs it for diagnostics when it's on `PATH`
 - tmux + session picker: `brew install tmux sesh`
 - k8s: `brew install kubectl`
 - system monitors: `brew install bottom macmon`
