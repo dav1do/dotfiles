@@ -57,6 +57,16 @@ IFS=$'\x1f' read -r model used_disp used_int five_disp five_int five_resets \
   pc_warm pc_expires pc_recache \
   < <(printf '%s' "$input" | jq -r "$QUERY")
 
+# fm budget's usage source (~/mystuff/gaffer): the same reading, timestamped, and
+# renamed into place so a reader never sees half a file. No extra jq call.
+if [ -n "$five_disp" ] && [ -n "$week_disp" ]; then
+  printf -v usage_now '%(%s)T' -1
+  usage_json="$HOME/mystuff/gaffer/state/usage.json"
+  printf '{"ts": %s, "rate_limits": {"five_hour": {"used_percentage": %s, "resets_at": %s}, "seven_day": {"used_percentage": %s, "resets_at": %s}}}\n' \
+    "$usage_now" "$five_disp" "${five_resets:-0}" "$week_disp" "${week_resets:-0}" >"$usage_json.$$" 2>/dev/null \
+    && mv -f "$usage_json.$$" "$usage_json" 2>/dev/null
+fi
+
 # Pick color for a percentage (0-100 int): high is BAD (usage meters). Sets REPLY.
 pct_color() {
   local p=$1

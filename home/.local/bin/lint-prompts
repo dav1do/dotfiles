@@ -62,6 +62,14 @@ OUTCOME = re.compile(
     re.I,
 )
 
+# Justification prose (--wordy): a sentence that explains a rule instead of stating it. Costs tokens
+# on every load; never affects the exit status.
+WORDY = re.compile(
+    r"\bbecause\b|\bso that\b|\bin order to\b|\b(which|that'?s|this) is why\b|\bthe reason\b"
+    r"|\bNot this:|\botherwise\b",
+    re.I,
+)
+
 IGNORE = "lint-prompts:ok"   # put it anywhere on a line to accept that instance
 CODE_EXT = {".js", ".mjs", ".ts", ".tsx", ".py", ".rb", ".go", ".rs", ".sh"}
 PROMPT_EXT = {".md", ".markdown", ".txt"}
@@ -78,7 +86,7 @@ def string_lines(text):
     return inside
 
 
-def lint(path):
+def lint(path, wordy=False):
     try:
         text = Path(path).read_text(encoding="utf-8", errors="replace")
     except (OSError, IsADirectoryError):
@@ -104,6 +112,9 @@ def lint(path):
             else:
                 level = "LOW"
             out.append((level, path, n, m.group(0).strip(), line.strip()[:110]))
+        if wordy and (executed is None or n in executed):
+            for m in WORDY.finditer(line):
+                out.append(("WORDY", path, n, m.group(0).strip(), line.strip()[:110]))
     return out
 
 
@@ -123,6 +134,8 @@ def main():
     ap.add_argument("--diff", action="store_true", help="lint files changed vs HEAD")
     ap.add_argument("--min", choices=["HIGH", "MED", "LOW"], default="MED",
                     help="lowest level to report (default MED)")
+    ap.add_argument("--wordy", action="store_true",
+                    help="also report justification prose (because, so that, Not this: ...)")
     ap.add_argument("-q", "--quiet", action="store_true", help="exit status only")
     a = ap.parse_args()
 
@@ -136,8 +149,8 @@ def main():
             else:
                 targets.append(str(p))
 
-    rank = {"HIGH": 3, "MED": 2, "LOW": 1}
-    hits = [h for t in targets for h in lint(t) if rank[h[0]] >= rank[a.min]]
+    rank = {"HIGH": 3, "MED": 2, "LOW": 1, "WORDY": 2}
+    hits = [h for t in targets for h in lint(t, a.wordy) if rank[h[0]] >= rank[a.min]]
     hits.sort(key=lambda h: (-rank[h[0]], h[1], h[2]))
 
     if not a.quiet:

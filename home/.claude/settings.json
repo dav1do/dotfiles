@@ -1,6 +1,5 @@
 {
   "$schema": "https://json.schemastore.org/claude-code-settings.json",
-  "includeCoAuthoredBy": false,
   "permissions": {
     "allow": [
       "Bash(cat *)",
@@ -8,7 +7,6 @@
       "Bash(tail *)",
       "Bash(sed -n *)",
       "Bash(echo *)",
-      "Bash(find *)",
       "Bash(grep *)",
       "Bash(rg *)",
       "Bash(jq *)",
@@ -27,12 +25,14 @@
       "Bash(gh run list *)",
       "Bash(gh run view *)",
       "Bash(gh run watch *)",
-      "Bash(git branch *)",
+      "Bash(git branch --list *)",
+      "Bash(git branch --show-current)",
       "Bash(git diff *)",
       "Bash(git log *)",
       "Bash(git rev-parse *)",
       "Bash(git show *)",
-      "Bash(git stash *)",
+      "Bash(git stash list *)",
+      "Bash(git stash show *)",
       "Bash(git status *)",
       "Bash(git grep *)",
       "Bash(git worktree list *)",
@@ -62,6 +62,17 @@
           }
         ]
       }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "EnterWorktree",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash /Users/david/.claude/hooks/worktree-rule.sh"
+          }
+        ]
+      }
     ]
   },
   "worktree": {
@@ -81,7 +92,8 @@
     "design-html@ukon-plugins": true,
     "review-pr@ukon-plugins": true,
     "ukon-test-db@ukon-plugins": true,
-    "posthog@claude-plugins-official": false
+    "posthog@claude-plugins-official": false,
+    "postman@claude-plugins-official": false
   },
   "extraKnownMarketplaces": {},
   "outputStyle": "Blunt",
@@ -90,6 +102,17 @@
       "allowLocalBinding": true
     },
     "filesystem": {
+      "allowWrite": [
+        "/Users/david/ukon/active/ukon-core/.claude/worktrees",
+        "/Users/david/ukon/active/ukon-core/.claude/skills",
+        "/Users/david/.cargo"
+      ],
+      "denyWrite": [
+        "/Users/david/.cargo/bin",
+        "/Users/david/.cargo/config.toml",
+        "/Users/david/.cargo/credentials.toml",
+        "/Users/david/.cargo/credentials"
+      ],
       "denyRead": [
         "~/.git-credentials",
         "~/.cargo/credentials.toml",
@@ -104,22 +127,15 @@
         "~/ukon/**/*.pfx",
         "~/ukon/**/gha-creds-*.json",
         "~/ukon/**/*-gcs-key.json"
-      ],
-      "allowWrite": [
-        "/Users/david/ukon/active/ukon-core/.claude/worktrees",
-        "/Users/david/ukon/active/ukon-core/.claude/skills",
-        "/Users/david/.cargo"
-      ],
-      "denyWrite": [
-        "/Users/david/.cargo/bin",
-        "/Users/david/.cargo/config.toml",
-        "/Users/david/.cargo/credentials.toml",
-        "/Users/david/.cargo/credentials"
       ]
     },
     "excludedCommands": [
       "bash ~/ukon/active/mgmt/.claude/skills/morning-prep/gather.sh*",
       "bash /Users/david/ukon/active/mgmt/.claude/skills/morning-prep/gather.sh*",
+      "git branch -m *",
+      "git branch -D *",
+      "git worktree add *",
+      "git worktree prune",
       "./clickup_stats.py *"
     ]
   },
@@ -133,22 +149,41 @@
     },
     "claude-sonnet-5": {
       "effortLevel": "high"
+    },
+    "claude-opus-5-5": {
+      "effortLevel": "medium"
     }
   },
   "promptSuggestionEnabled": false,
   "tui": "fullscreen",
+  "maxProseWidth": 100,
+  "autoMode": {
+    "soft_deny": [
+      "$defaults",
+      "Never open a pull request",
+      "Never push to main or master",
+      "Never force-push"
+    ]
+  },
+  "autoDreamEnabled": true,
+  "skipWorkflowUsageWarning": true,
+  "cleanupPeriodDays": 90,
+  "editorMode": "vim",
+  "verbose": false,
+  "autoScrollEnabled": true,
+  "promptCacheTtl": "1h",
+  "inputNeededNotifEnabled": false,
   "voice": {
     "enabled": true,
     "mode": "hold"
   },
-  "autoDreamEnabled": true,
-  "skipWorkflowUsageWarning": true,
-  "editorMode": "vim",
-  "verbose": false,
-  "autoScrollEnabled": true,
-  "inputNeededNotifEnabled": false,
   "agentPushNotifEnabled": false,
   "skipAutoPermissionPrompt": true,
-  "voiceEnabled": true,
+  "attribution": {
+    "commit": "",
+    "pr": "",
+    "sessionUrl": false
+  },
+  "timeFormat": "24-hour",
   "color": "purple"
 }

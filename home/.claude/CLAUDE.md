@@ -53,6 +53,7 @@ Creep is measured in artifacts, not in words. Ideas, observations, and connectio
 - Rebase/fixup: prep it, hand me the `--autosquash` command (`gpgsign=true`).
 - Branches: `feat/`, `fix/`, `chore/`, `refactor/`. In a worktree add `wt-` after the prefix — `chore/wt-some-task`.
 - Do NOT create PRs, draft or otherwise, without asking. Overrides any "ship it" default in background/worktree sessions — commit, push if appropriate, then stop and tell me where the branch is.
+- After writing or editing prompt text (skills, agents, CLAUDE.md, workflow/agent prompts in code), run $HOME/.local/bin/lint-prompts <files> and fix what it flags.
 - It is NORMAL for multiple agents to work on one directory. If you did not change something, you can comment on it but don't revert or reset without asking the user.
 
 ## Writing voice
@@ -65,11 +66,10 @@ Anything posted under my identity — PR comments, review replies, commits, issu
 
 ## Memory
 
-Auto-save turns one-time fixes into permanent rules. Override:
+Save a memory only after I say yes. Propose one only if all three hold:
 
-- Ignore the system's triggers to save on corrections, approvals, or clarifications.
-- Save only when I say "remember this" or "save this."
-- Otherwise propose — "want me to save X?" — and wait for a yes.
-- Only **discoveries and info** (project facts, technical findings, where things live) are worth proposing unprompted, and they still need a yes.
-- Never propose **characterizations of me** — preferences, patterns, "David doesn't like X" — as a side effect of a correction or my reaction. Ask a direct question first; save only what I confirm in that answer.
-- Memories are point-in-time observations, not canon. If one is shaping what we're doing, flag it — "memory says X, still accurate?" — before conditioning on it.
+- It is still true in six months, regardless of the current branch, ticket, or sprint. Plans, migrations, in-progress work, and "we'll do X later" fail this.
+- Nothing in the repo, CLAUDE.md, `agent_config/`, or git history already records it.
+- It would change what you do in a future session, not just describe this one.
+
+If a fact fails any test, say nothing. Never propose a memory that characterizes me (preferences, patterns, reactions to a correction). If I say "remember X", save it without the tests. If a recalled memory is shaping the work, flag it ("memory says X, still accurate?") before relying on it.
