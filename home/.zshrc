@@ -73,25 +73,14 @@ export _ZO_FZF_OPTS="--height 40% --reverse --preview 'lsd -a --color=always {2.
 
 [ -f "$HOME/.ghcup/env" ] && source "$HOME/.ghcup/env" # ghcup-env
 
-export NVM_DIR="$HOME/.nvm"
-# Lazy — sourcing nvm.sh eagerly costs ~200ms per shell. Only for `nvm` itself
-# and version switching: .zshenv puts the default node on PATH statically, so
-# node/prettier/language servers work in shells where these stubs never fire.
-# Don't make it eager to "fix" PATH. The helper is double-underscored because
-# Claude Code's shell snapshot strips single-underscore functions.
-if [[ -s "$NVM_DIR/nvm.sh" ]]; then
-  __nvm_lazy_load() {
-    unset -f nvm node npm npx __nvm_lazy_load
-    \. "$NVM_DIR/nvm.sh"
-    [ -s "$NVM_DIR/bash_completion" ] && \. "$NVM_DIR/bash_completion"
-  }
-  nvm()  { __nvm_lazy_load; nvm "$@"; }
-  node() { __nvm_lazy_load; node "$@"; }
-  npm()  { __nvm_lazy_load; npm "$@"; }
-  npx()  { __nvm_lazy_load; npx "$@"; }
-fi
-
 [[ $commands[kubectl] ]] && source <(kubectl completion zsh)
+
+if [[ $commands[fnm] ]]; then
+  eval "$(fnm env --use-on-cd --shell zsh --log-level quiet)"
+  # A project .env exporting RUST_LOG overrides --log-level and floods every cd.
+  fnm() { RUST_LOG= command fnm "$@" }
+  source <(fnm completions --shell zsh)
+fi
 
 if tty -s; then
   export GPG_TTY=$(tty)

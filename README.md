@@ -65,7 +65,7 @@ CLI:
       hotkey letters invisible against their own background, so F9 reads "ile / earch / ommand".
       `8` inherits the terminal and underlines accelerators instead; it also has `shadow_width = 0`,
       which drops the light drop-shadow the other styles smear to the right of the dropdown.
-    - `label` colors the header row *and* any frozen column (`-c 1`), with no way to split them —
+    - `label` colors the header row _and_ any frozen column (`-c 1`), with no way to split them —
       so it stays muted lavender rather than mauve; a whole frozen id column of accent is too loud.
     - to debug it: `pspg --log=/tmp/pspg.log …` records every rejected line.
   - `-c 1` freezes the first column so it stays put while you scroll right. That's what makes
@@ -74,8 +74,8 @@ CLI:
     `select jsonb_pretty(col) …` with `\x on` for that query.
 - yazi previewers: `brew install poppler ffmpeg sevenzip` (PDF / video / archive previews — yazi calls these implicitly, they aren't named in `yazi.toml`)
 - docs: `brew install pandoc typst`
-- language servers, native: `brew install marksman ruff`; `rust-analyzer` via rustup (below)
-- language servers, node: **not from brew** — they come from `~/.nvm/default-packages`, see the node
+- language servers, native: `brew install marksman ruff`; `brew install mypy`, `rust-analyzer` via rustup (below)
+- language servers, node: **not from brew** — they're npm globals under fnm's node, see the node
   section below. That's `@vtsls/language-server vscode-langservers-extracted yaml-language-server bash-language-server`.
   - these used to come from nvim's Mason; with nvim gone they're installed standalone
   - `vscode-langservers-extracted` is one package covering five servers: json / html / css / eslint / markdown
@@ -88,7 +88,7 @@ CLI:
   - `gh extension install dlvhdr/gh-enhance` (CI detail TUI for a PR; bound to `T` in gh-dash — see the `enhance` keybinding in `home/.config/gh-dash/config.yml`)
 - editors: helix, built from source — see the helix section below
 - file managers: `brew install yazi lf`
-- formatters: `brew install shfmt stylua taplo ruff` — plus `prettier`, which comes from nvm (node section below), not brew
+- formatters: `brew install shfmt stylua taplo ruff` — plus `prettier`, which is an npm global under fnm's node (node section below), not brew
 - bash lint: `brew install shellcheck` — bash-language-server runs it for diagnostics when it's on `PATH`
 - tmux + session picker: `brew install tmux sesh`
 - k8s: `brew install kubectl`
@@ -124,7 +124,7 @@ CLI:
   - no config file, all flags. `--warmup N` so a cold cache doesn't skew run one, `-L param a,b,c`
     for sweeps over a `{param}` placeholder, `--prepare` to reset state between runs,
     `--export-markdown` for a PR-ready table.
-- nvm: https://github.com/nvm-sh/nvm — the only node source; `.zshenv` puts the default version on `PATH`, `.zshrc` keeps lazy stubs for switching. See the node section below
+- fnm: `brew install fnm` — the only node source; `.zshenv` puts the default version on `PATH`, `.zshrc` runs `fnm env --use-on-cd` for switching. See the node section below
 - claude code: https://docs.claude.com/en/docs/claude-code
 
 Apps:
@@ -170,15 +170,16 @@ ln -sfn ~/mystuff/helix/runtime ~/.config/helix/runtime           # grammars, qu
 
 Node:
 
-**One node source: nvm.** No homebrew node, and none of the node-based tooling from homebrew either.
+**One node source: fnm.** No homebrew node, and none of the node-based tooling from homebrew either.
+fnm itself comes from brew — it's a single Rust binary — but the node it installs doesn't.
 The reason is measurable — `otool -L` on each binary:
 
-|                                   | homebrew dylibs it links                                                              |
-| --------------------------------- | ------------------------------------------------------------------------------------- |
-| `/opt/homebrew/bin/node`          | **22** (llhttp, libuv, ada-url, simdjson, brotli, c-ares, openssl@3, sqlite, zstd, …) |
-| `~/.nvm/versions/node/*/bin/node` | **0** — CoreFoundation, Security, libc++, libSystem, nothing else                     |
+|                                                     | homebrew dylibs it links                                                              |
+| --------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| `/opt/homebrew/bin/node`                            | **22** (llhttp, libuv, ada-url, simdjson, brotli, c-ares, openssl@3, sqlite, zstd, …) |
+| `~/.local/share/fnm/node-versions/*/installation/bin/node` | **0** — CoreFoundation, Security, libc++, libSystem, nothing else              |
 
-nvm installs the official Node.org tarball, which is statically self-contained. Homebrew rebuilds node
+fnm installs the official Node.org tarball, which is statically self-contained. Homebrew rebuilds node
 against brew's dependency graph, giving 22 independently-versioned chances for a major bump to break
 it. That's not hypothetical: `ada-url` 3 → 4 landed without node being rebottled and killed node at
 load with `Library not loaded: libada.3.dylib`, taking all 5 node formulae and 9 binaries with it —
@@ -189,60 +190,35 @@ still printed ✓ for every one of them.
 
 **How the pieces fit.**
 
-- `~/.nvm/alias/default` is pinned to a **concrete version**, not the floating `node` alias.
-  `.zshenv` prepends that version's `bin` to `PATH` by reading the alias file — no `nvm.sh` sourcing,
-  so it costs <1ms against ~420ms to source nvm. `.zshenv` (not `.zshrc`) because it's read for
+- `~/.local/share/fnm/aliases/default` is a symlink `fnm default` repoints. `.zshenv` prepends its
+  `bin` to `PATH` statically — no subprocess. `.zshenv` (not `.zshrc`) because it's read for
   non-interactive shells too, which is what helix and anything it spawns depend on.
-- `.zshrc` keeps the lazy `nvm`/`node`/`npm`/`npx` stubs, but only for switching versions. The default
-  node already works in a shell where they've never fired.
-- **`~/.nvm/default-packages`** lists the tooling, so every `nvm install` gets it. Without this,
-  switching node makes the tools vanish: npm globals are per-version, and `nvm use` _replaces_ its
-  `PATH` entry rather than stacking on it (`nvm_change_path`, `nvm.sh:1000`).
-- Project overrides work normally — `cd ~/ukon/ui && nvm use` picks up its `.nvmrc` (22.22.0, the only
-  `.nvmrc` in the tree) and the tooling is still resolvable because `default-packages` installed it
-  under that version too.
-
-**Don't try to make npm globals version-independent.** Setting `PREFIX` or `NPM_CONFIG_PREFIX` to a
-fixed directory is the obvious fix and nvm hard-fails on it: `nvm_die_on_prefix` (`nvm.sh:2760`) is
-called by `nvm use` (`nvm.sh:3933`) and returns 11. `default-packages` plus
-`nvm reinstall-packages <version>` is the sanctioned path.
+- `.zshrc` runs `fnm env --use-on-cd` on top, so interactive shells switch on `cd` into a directory
+  with `.nvmrc` / `.node-version` — `~/ukon/ui` picks up 22.22.0. `--log-level quiet` keeps it
+  from printing during init, which powerlevel10k's instant prompt warns about.
+- npm globals are **per node version**, and fnm has no equivalent of nvm's `default-packages`.
+  Every version you develop on needs the tooling installed into it once; `toolchain-check` says so
+  when it's missing from the active one.
 
 **Trade-off accepted.** No `brew upgrade` for these six, so updates are manual — `toolchain-check -u`
 runs `npm --location=global outdated`. And tooling versions can drift between node versions; pin them
-in `default-packages` (`prettier@3.9.5`) if format-on-save output ever differs between repos.
+(`prettier@3.9.5`) if format-on-save output ever differs between repos.
 
 Package managers come from the repo, not globally: `ukon/infra` declares pnpm@10.5.1,
 `ukon/ukon-core` pnpm@10.2.0, `rust-ceramic/sdk` pnpm@9.8.0. `corepack enable` honours each; one
 global `pnpm` can only match one of them. Run it once per node version you develop on.
 
-**`default-packages` only fires on a _fresh_ install.** Write the file first and `nvm install` does
-everything — no `npm i -g` afterwards. But running `nvm install` against a version that's **already**
-installed will not apply it, because the guard on that path is inverted: the fresh-install branch
-tests `[ $EXIT_CODE -eq 0 ]` (`nvm.sh:3653`) while the already-installed branch tests
-`[ $EXIT_CODE -ne 0 ]` (`nvm.sh:3549`), so it only runs when the preceding step _failed_. Same
-variable, same purpose, opposite condition — a bug in nvm 0.40.2 (not checked against upstream since).
-For a version you already have, install into it explicitly:
-
-```sh
-nvm use 22.22.0 && nvm reinstall-packages "$(cat ~/.nvm/alias/default)"
-```
-
 Setup, and recovery if any of this comes apart:
 
 ```sh
-cat > ~/.nvm/default-packages <<'EOF'
-prettier
-@vtsls/language-server
-vscode-langservers-extracted
-yaml-language-server
-bash-language-server
-EOF
+brew install fnm
+fnm install --latest && fnm default 26          # re-run to move the default forward
+fnm install 22.22.0                             # or let `cd` into the repo prompt for it
 
-nvm install 26                                  # fresh install → default-packages applies itself
-nvm alias default v26.6.0                       # concrete version; .zshenv needs a real directory name
-
-nvm use 22.22.0 && nvm reinstall-packages v26.6.0   # already installed, so see the bug above
-nvm use default
+for v in 22.22.0 26; do
+  fnm exec --using=$v npm i -g prettier @vtsls/language-server vscode-langservers-extracted \
+                               yaml-language-server bash-language-server
+done
 
 brew uninstall prettier vtsls vscode-langservers-extracted \
                yaml-language-server bash-language-server node
@@ -250,10 +226,10 @@ brew uninstall prettier vtsls vscode-langservers-extracted \
 toolchain-check                                 # expect 12 ok
 ```
 
-**corepack is not bundled from node 25 onward** — `v26.6.0/bin` has no `corepack`, `v22.22.0/bin`
+**corepack is not bundled from node 25 onward** — 26's `bin` has no `corepack`, 22.22.0's
 does. That's fine in practice: the repos with `packageManager` pins run on node 22 or older
-(`engines.node >=18`), so `corepack enable` works where it's actually needed. On node 26, add
-`corepack` to `default-packages` if you ever want it there.
+(`engines.node >=18`), so `corepack enable` works where it's actually needed. On node 26, `npm i -g
+corepack` if you ever want it there.
 
 Python:
 
@@ -283,7 +259,7 @@ These live in `home/.local/bin/` and land on `PATH` via `.zshrc` (`export PATH="
 | `claude-control [summary\|send ID MSG]`                                | fzf command & control over Claude Code tmux panes — switch, dispatch a prompt, spawn, or broadcast. Bound to `prefix+P`; `claude-control summary` is a one-line status for the tmux bar (currently commented out in `tmux.conf`).                                                                                                                                                                   |
 | `tmux-pane-picker [--query STRING]`                                    | Fuzzy-find and switch to any pane across all sessions, with a live capture-pane preview. Bound to `prefix+p`.                                                                                                                                                                                                                                                                                       |
 | `tmux-send-pane <pane-id>`                                             | Move the current pane into another session as a split (fzf-pick the target; you stay put). Bound to `prefix+S`.                                                                                                                                                                                                                                                                                     |
-| `tmux-yazi <pane-id>`                                                  | yazi in its own window that relays its `--cwd-file` back to the originating pane on quit, so `Q` leaves you where you browsed. Bound to `prefix+y`; invoked as `bash ~/.local/bin/tmux-yazi` since the file isn't executable. Only injects `cd` if the pane is at a shell prompt.                                                                                                                          |
+| `tmux-yazi <pane-id>`                                                  | yazi in its own window that relays its `--cwd-file` back to the originating pane on quit, so `Q` leaves you where you browsed. Bound to `prefix+y`; invoked as `bash ~/.local/bin/tmux-yazi` since the file isn't executable. Only injects `cd` if the pane is at a shell prompt.                                                                                                                   |
 | `pr-review.py <pr-number> [--no-cleanup]`                              | Check a PR out into a throwaway git worktree and review it with Claude Code. Not executable — run it as `python ~/.local/bin/pr-review.py 123`.                                                                                                                                                                                                                                                     |
 | `toolchain-check [-v] [-u]`                                            | Execute every external binary helix invokes and report which ones actually run. Exists because `hx --health` only stats the file, so a broken node interpreter shows ✓ while prettier and the node-based language servers are all dead. Distinguishes _broken_ from _missing for the active node version_ and prints the right recovery command for each. `-u` also checks npm globals for updates. |
 

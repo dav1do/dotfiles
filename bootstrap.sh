@@ -15,6 +15,7 @@ FORMULAE=(
   gh lazygit direnv git-delta protobuf tuicr    # dev (tuicr = code review TUI)
   hyperfine                                     # benchmarks
   cmake ninja curl                              # build deps (helix, tmux-thumbs)
+  fnm                                           # node versions (official tarballs, not brew's node)
   postgresql@16 libpq@16 pgvector sqldiff pspg  # databases (pspg = PSQL_PAGER in .psqlrc)
   cpm                                           # migrations (sqitch installs separately)
   cloud-sql-proxy                               # GCP
@@ -41,7 +42,7 @@ GH_EXTENSIONS=(
   dlvhdr/gh-enhance
 )
 
-# Node tooling lives in nvm's default-packages, never brew. See README "Node".
+# Node tooling is npm-global per fnm version, never brew. See README "Node".
 NODE_PACKAGES=(
   prettier
   @vtsls/language-server
@@ -73,7 +74,7 @@ Phases — every one is idempotent and safe to re-run:
             alone — live owns it, and the tracked copy lacks spinnerVerbs.
   shell     oh-my-zsh, powerlevel10k, zsh plugins, tpm
   rust      rustup, nightly toolchain, ~/bin/rust-analyzer
-  node      nvm, node $NODE_MAJOR as default, global npm tooling
+  node      node $NODE_MAJOR via fnm as default, global npm tooling
   helix     build helix from source, symlink hx and its runtime
   plugins   tmux plugins via tpm, yazi packages via ya
   check     toolchain-check, then print what's left to do by hand
@@ -167,7 +168,7 @@ phase_brew() {
   info "casks (${#CASKS[@]})"
   run brew install --cask "${CASKS[@]}"
 
-  # These break helix silently when they come from brew instead of nvm — the
+  # These break helix silently when they come from brew instead of fnm — the
   # brew build of node links 22 brew dylibs and dies on any major bump.
   local strays
   strays="$(brew list --formula 2>/dev/null \
@@ -275,44 +276,24 @@ phase_rust() {
 }
 
 phase_node() {
-  say "node via nvm (the only node source)"
-  export NVM_DIR="${NVM_DIR:-$HOME/.nvm}"
-  if [[ -s "$NVM_DIR/nvm.sh" ]]; then
-    info "nvm (present)"
-  else
-    # https://raw.githubusercontent.com/nvm-sh/nvm/refs/heads/master/install.sh
-    run_sh 'curl -fsSL https://raw.githubusercontent.com/nvm-sh/nvm/v0.40.3/install.sh | bash'
-  fi
-  [[ -s "$NVM_DIR/nvm.sh" ]] || {
-    warn "nvm not installed; skipping node phase"
+  say "node via fnm (the only node source)"
+  have fnm || {
+    warn "fnm not installed (brew phase); skipping node phase"
     return 0
   }
 
-  # Must exist *before* nvm install: it only applies on a fresh install, and
-  # nvm 0.40.2 has the guard inverted on the already-installed branch.
-  run mkdir -p "$NVM_DIR"
-  run_sh "printf '%s\n' $(printf '%q ' "${NODE_PACKAGES[@]}") > '$NVM_DIR/default-packages'"
-  info "default-packages: ${NODE_PACKAGES[*]}"
-
   if ((DRY_RUN)); then
-    printf '    [dry-run] nvm install %s && nvm alias default <concrete version>\n' "$NODE_MAJOR"
+    printf '    [dry-run] fnm install %s && fnm default %s\n' "$NODE_MAJOR" "$NODE_MAJOR"
+    printf '    [dry-run] npm i -g %s\n' "${NODE_PACKAGES[*]}"
     return 0
   fi
 
-  set +u
-  # shellcheck disable=SC1091
-  source "$NVM_DIR/nvm.sh"
-  nvm install "$NODE_MAJOR"
-  local concrete
-  concrete="$(nvm version "$NODE_MAJOR")"
-  # A concrete version, not the floating `node` alias: .zshenv reads this file
-  # and needs a real directory name under ~/.nvm/versions/node.
-  nvm alias default "$concrete"
-  nvm use default
-  # Belt and braces if $NODE_MAJOR was already installed (see the guard bug).
-  nvm reinstall-packages "$concrete" 2>/dev/null || npm i -g "${NODE_PACKAGES[@]}"
-  set -u
-  info "default node: $concrete"
+  fnm install "$NODE_MAJOR"
+  fnm default "$NODE_MAJOR"
+  # npm globals are per node version and fnm has nothing like nvm's
+  # default-packages: other versions get them via toolchain-check's hint.
+  fnm exec --using=default npm i -g "${NODE_PACKAGES[@]}"
+  info "default node: $(fnm exec --using=default node -v)"
 }
 
 phase_helix() {
@@ -393,7 +374,7 @@ phase_update() {
   local tpm_update="$HOME/.config/tmux/plugins/tpm/bin/update_plugins"
   [[ -x "$tpm_update" ]] && try "$tpm_update" all
   have rustup && try rustup update
-  # npm globals get no `brew upgrade`; this is the trade-off for nvm's node.
+  # npm globals get no `brew upgrade`; this is the trade-off for official node.
   have toolchain-check && try toolchain-check -u
 }
 
