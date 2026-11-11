@@ -35,6 +35,12 @@ alias gs='git status'
 alias unwip='git reset HEAD~1' # omz's gunwip is safer (only resets if HEAD is a --wip--)
 
 # overrides (omz uses these names for other things — keep mine)
+unalias gco 2>/dev/null
+gco() {
+  local wt=$(git worktree list --porcelain | awk -v b="refs/heads/$1" '/^worktree /{p=substr($0,10)} $0=="branch "b{print p}')
+  if [[ $# -eq 1 && -n $wt ]]; then cd "$wt"; else git checkout "$@"; fi
+}
+command -v compdef >/dev/null && compdef _git gco=git-checkout
 # alias ga='git add .'                     # omz: git add
 alias gcm='git commit -m' # omz: git checkout main  ⚠️
 alias gca='git commit --amend'

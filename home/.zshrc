@@ -140,6 +140,20 @@ lint-skills() {
     ~/.claude/skills ~/.claude/plugins \
     ~/ukon/active/*/agent_config/skills ~/ukon/active/*/.claude/skills
 }
+# claude has >1000 of these.. so stop aborting commands when nothing in the dir e.g. --include=*.tsx
+[[ -n $CLAUDECODE ]] && setopt NO_NOMATCH
+
+when() {
+  local t=$1
+  if [[ $t =~ ^[0-9]+$ ]]; then
+  # if [[ $t == <-> ]]; then # zsh only
+    (( ${#t} > 10 )) && t=${t:0:10}   # ms/us/ns epoch → seconds
+  else
+    t=${t%Z}; t=${t%%.*}; t=${t/ /T}  # drop Z, fractional secs; allow space
+    t=$(TZ=UTC date -j -f "%Y-%m-%dT%H:%M:%S" "$t" +%s) || return
+  fi
+  date -r "$t"
+}
 
 # Per-machine overrides — paths, secrets, work-only aliases.
 [[ -f ~/.zshrc.local ]] && source ~/.zshrc.local
