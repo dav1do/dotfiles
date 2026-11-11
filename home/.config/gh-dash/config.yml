@@ -1,77 +1,77 @@
 defaults:
-    issuesLimit: 20
-    notificationsLimit: 20
-    prApproveComment: "LGTM :shipit:"
-    preview:
-      open: true
-      width: 0.45
-      height: 0.60
-      position: auto
-    prsLimit: 20
-    refetchIntervalMinutes: 10
-    view: prs
+  issuesLimit: 20
+  notificationsLimit: 20
+  prApproveComment: "LGTM :shipit:"
+  preview:
+    open: true
+    width: 0.45
+    height: 0.60
+    position: auto
+  prsLimit: 20
+  refetchIntervalMinutes: 10
+  view: prs
 prSections:
-    - title: My Pull Requests
-      filters: is:open author:@me
-    - title: Re-requested
-      filters: is:open review-requested:@me reviewed-by:@me sort:updated-desc
-    - title: Needs My Review
-      filters: is:open review-requested:@me -reviewed-by:@me
-    - title: Involved
-      filters: is:open involves:@me -author:@me 
-    - title: Org (titan-index)
-      filters: is:open org:titan-index sort:updated-desc
-    - title: Recently Merged
-      filters: is:merged org:titan-index sort:updated-desc updated:>={{ nowModify "-2w" }}
-    - title: Commented
-      filters: is:open commenter:@me
+  - title: My Pull Requests
+    filters: is:open author:@me
+  - title: Re-requested
+    filters: is:open review-requested:@me reviewed-by:@me sort:updated-desc
+  - title: Needs My Review
+    filters: is:open review-requested:@me -reviewed-by:@me
+  - title: Involved
+    filters: is:open involves:@me -author:@me
+  - title: Org (titan-index)
+    filters: is:open -is:draft org:titan-index sort:updated-desc
+  - title: Recently Merged
+    filters: is:merged org:titan-index sort:updated-desc updated:>={{ nowModify "-1w" }}
+  - title: Commented
+    filters: is:open commenter:@me
 notificationsSections:
-    - title: Review Requested
-      filters: reason:review-requested is:unread
-    - title: Mentioned
-      filters: reason:mention
-    - title: Participating
-      filters: reason:participating
-    - title: Assigned
-      filters: reason:assign
-    - title: All
-      filters: ""
+  - title: Review Requested
+    filters: reason:review-requested is:unread
+  - title: Mentioned
+    filters: reason:mention
+  - title: Participating
+    filters: reason:participating
+  - title: Assigned
+    filters: reason:assign
+  - title: All
+    filters: ""
 keybindings:
-    universal:
-        # g = open lazygit for the selected row's repo (uses repoPaths)
-        - key: g
-          name: lazygit
-          command: cd {{.RepoPath}} && lazygit
-    notifications:
-        - key: d
-          builtin: markAsDone
-        - key: D
-          builtin: markAllAsDone
-    prs:
-        # m = squash + delete branch, with a y/N confirmation (shadows the builtin)
-        - key: m
-          name: squash-merge
-          command: >-
-            printf 'Squash-merge + delete branch for #%s in %s? [y/N] ' {{.PrNumber}} {{.RepoName}};
-            read ans;
-            case "$ans" in
-            [yY]*) gh pr merge {{.PrNumber}} -R {{.RepoName}} --squash --delete-branch;;
-            *) echo "aborted.";;
-            esac
-        # M = interactive merge fallback (pick method / merge-commit / rebase / admin)
-        - key: M
-          builtin: merge
-        # C = check out the PR branch locally
-        - key: C
-          builtin: checkout
-        # T = drill into this PR's CI detail (checks/jobs/steps/logs, re-run)
-        - key: T
-          name: enhance
-          command: gh enhance -R {{.RepoName}} {{.PrNumber}}
+  universal:
+    # g = open lazygit for the selected row's repo (uses repoPaths)
+    - key: g
+      name: lazygit
+      command: cd {{.RepoPath}} && lazygit
+  notifications:
+    - key: d
+      builtin: markAsDone
+    - key: D
+      builtin: markAllAsDone
+  prs:
+    # m = squash + delete branch, with a y/N confirmation (shadows the builtin)
+    - key: m
+      name: squash-merge
+      command: >-
+        printf 'Squash-merge + delete branch for #%s in %s? [y/N] ' {{.PrNumber}} {{.RepoName}};
+        read ans;
+        case "$ans" in
+        [yY]*) gh pr merge {{.PrNumber}} -R {{.RepoName}} --squash --delete-branch;;
+        *) echo "aborted.";;
+        esac
+    # M = interactive merge fallback (pick method / merge-commit / rebase / admin)
+    - key: M
+      builtin: merge
+    # C = check out the PR branch locally
+    - key: C
+      builtin: checkout
+    # T = drill into this PR's CI detail (checks/jobs/steps/logs, re-run)
+    - key: T
+      name: enhance
+      command: gh enhance -R {{.RepoName}} {{.PrNumber}}
 repoPaths:
-    # gh-dash expands a leading ~ itself (checkout.go swaps it for $HOME); it does
-    # NOT expand env vars, so ~ is the only portable form here.
-    titan-index/*: ~/ukon/*
-    # folder is lowercased; exact match overrides the wildcard
-    titan-index/RiskScore: ~/ukon/riskscore
-    dav1do/dotfiles: ~/mystuff/dotfiles
+  # gh-dash expands a leading ~ itself (checkout.go swaps it for $HOME); it does
+  # NOT expand env vars, so ~ is the only portable form here.
+  titan-index/*: ~/ukon/*
+  # folder is lowercased; exact match overrides the wildcard
+  titan-index/RiskScore: ~/ukon/riskscore
+  dav1do/dotfiles: ~/mystuff/dotfiles

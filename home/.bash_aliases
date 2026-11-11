@@ -1,5 +1,6 @@
 alias vim='hx'
 
+alias gaf='gaffer'
 # history shortcuts (formerly from omz `history` plugin)
 alias h='history'
 alias hl='history | less'
