@@ -1,5 +1,11 @@
 {
   "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "cleanupPeriodDays": 90,
+  "attribution": {
+    "commit": "",
+    "pr": "",
+    "sessionUrl": false
+  },
   "permissions": {
     "allow": [
       "Bash(cat *)",
@@ -47,9 +53,11 @@
     ],
     "defaultMode": "auto"
   },
-  "model": "opus[1m]",
+  "model": "opus",
   "skillOverrides": {
-    "danny-badger": "off"
+    "danny-badger": "off",
+    "grilling": "off",
+    "wait-what": "off"
   },
   "hooks": {
     "SessionStart": [
@@ -84,21 +92,29 @@
     "command": "bash /Users/david/.claude/statusline.sh"
   },
   "enabledPlugins": {
-    "skill-creator@claude-plugins-official": true,
+    "skill-creator@claude-plugins-official": false,
     "claude-md-management@claude-plugins-official": false,
-    "pr-review-toolkit@claude-plugins-official": false,
     "session-report@claude-plugins-official": true,
-    "security-hooks@ukon-plugins": true,
-    "design-html@ukon-plugins": true,
-    "review-pr@ukon-plugins": true,
-    "ukon-test-db@ukon-plugins": true,
     "posthog@claude-plugins-official": false,
-    "postman@claude-plugins-official": false
+    "postman@claude-plugins-official": false,
+    "security-guidance@claude-plugins-official": true,
+    "review-pr@ukon-plugins": true,
+    "security-hooks@ukon-plugins": true,
+    "ui-sidekick@ukon-plugins": false,
+    "ukon-test-db@ukon-plugins": false,
+    "design-html@ukon-plugins": true,
+    "feature-dev@claude-plugins-official": true,
+    "conductor@ukon-plugins": true,
+    "show-me@ukon-plugins": true
   },
   "extraKnownMarketplaces": {},
   "outputStyle": "Blunt",
   "sandbox": {
     "network": {
+      "allowedDomains": [
+        "index.crates.io",
+        "static.crates.io"
+      ],
       "allowLocalBinding": true
     },
     "filesystem": {
@@ -108,12 +124,16 @@
         "/Users/david/.cargo"
       ],
       "denyWrite": [
-        "/Users/david/.cargo/bin",
-        "/Users/david/.cargo/config.toml",
-        "/Users/david/.cargo/credentials.toml",
-        "/Users/david/.cargo/credentials"
+        "~/.cargo/env*",
+        "~/.cargo/config",
+        "~/.cargo/config.toml",
+        "~/.cargo/bin",
+        "~/.cargo/credentials",
+        "~/.cargo/credentials.toml"
       ],
       "denyRead": [
+        "~/.local/share/devin",
+        "~/.local/share/db_ui",
         "~/.git-credentials",
         "~/.cargo/credentials.toml",
         "~/.cargo/credentials",
@@ -130,16 +150,18 @@
       ]
     },
     "excludedCommands": [
-      "bash ~/ukon/active/mgmt/.claude/skills/morning-prep/gather.sh*",
+      "gaffer run *",
       "bash /Users/david/ukon/active/mgmt/.claude/skills/morning-prep/gather.sh*",
       "git branch -m *",
       "git branch -D *",
       "git worktree add *",
       "git worktree prune",
-      "./clickup_stats.py *"
+      "/Users/david/ukon/active/mgmt/clickup_stats.py *"
     ]
   },
   "feedbackDrafts": "off",
+  "maxProseWidth": 100,
+  "promptCacheTtl": "1h",
   "modelSettings": {
     "claude-opus-5": {
       "effortLevel": "medium"
@@ -152,11 +174,27 @@
     },
     "claude-opus-5-5": {
       "effortLevel": "medium"
+    },
+    "claude-fable-5-2": {
+      "effortLevel": "high"
     }
   },
   "promptSuggestionEnabled": false,
   "tui": "fullscreen",
-  "maxProseWidth": 100,
+  "voice": {
+    "enabled": true,
+    "mode": "hold"
+  },
+  "timeFormat": "24-hour",
+  "autoDreamEnabled": true,
+  "skipWorkflowUsageWarning": true,
+  "editorMode": "vim",
+  "verbose": false,
+  "autoCompactEnabled": true,
+  "autoScrollEnabled": true,
+  "inputNeededNotifEnabled": false,
+  "agentPushNotifEnabled": false,
+  "skipAutoPermissionPrompt": true,
   "autoMode": {
     "soft_deny": [
       "$defaults",
@@ -165,25 +203,11 @@
       "Never force-push"
     ]
   },
-  "autoDreamEnabled": true,
-  "skipWorkflowUsageWarning": true,
-  "cleanupPeriodDays": 90,
-  "editorMode": "vim",
-  "verbose": false,
-  "autoScrollEnabled": true,
-  "promptCacheTtl": "1h",
-  "inputNeededNotifEnabled": false,
-  "voice": {
-    "enabled": true,
-    "mode": "hold"
-  },
-  "agentPushNotifEnabled": false,
-  "skipAutoPermissionPrompt": true,
-  "attribution": {
-    "commit": "",
-    "pr": "",
-    "sessionUrl": false
-  },
-  "timeFormat": "24-hour",
-  "color": "purple"
+  "voiceEnabled": true,
+  "color": "purple",
+  "env": {
+    "GIT_CONFIG_COUNT": "1",
+    "GIT_CONFIG_KEY_0": "commit.gpgsign",
+    "GIT_CONFIG_VALUE_0": "false"
+  }
 }
