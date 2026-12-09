@@ -1,11 +1,11 @@
 [credential]
         username = dav1do
-	helper = 
+	helper =
 	helper = /usr/local/share/gcm-core/git-credential-manager
 [user]
         name = David Estes
-        email = 5317198+dav1do@users.noreply.github.com 
-	signingkey = C3EACD65B4D7E164 
+        email = 5317198+dav1do@users.noreply.github.com
+	signingkey = C3EACD65B4D7E164
 [commit]
 	gpgsign = true
 	verbose = true
@@ -17,14 +17,18 @@
 [interactive]
 	diffFilter = delta --color-only
 [delta]
-	navigate = true
-	side-by-side = true
-	minus-style = "syntax \"#3a2a2c\""
-	minus-emph-style = "syntax bold \"#7a3a3c\""
-	plus-style = "syntax \"#2a3a2c\""
-	plus-emph-style = "syntax bold \"#3a7a3c\""
-	keep-plus-minus-markers = true
-	syntax-theme = "gruvbox-dark"
+    navigate = true
+    side-by-side = true
+    minus-style = "syntax \"#3a2a2c\""
+    minus-emph-style = "syntax bold \"#7a3a3c\""
+    plus-style = "syntax \"#2a3a2c\""
+    plus-emph-style = "syntax bold \"#3a7a3c\""
+    keep-plus-minus-markers = true
+    syntax-theme = "gruvbox-dark"
+    map-styles = "magenta => syntax \"#3a2a4a\", cyan => syntax \"#2a3a4a\""
+[color "diff"]
+    oldMoved = magenta
+    newMoved = cyan
 [merge]
 	conflictStyle = zdiff3
 	tool = vimdiff-readable
@@ -38,8 +42,6 @@
 [merge "mergiraf"]
 	name = mergiraf
 	driver = mergiraf merge --git %O %A %B -s %S -x %X -y %Y -p %P -l %L
-[credential "https://dev.azure.com"]
-	useHttpPath = true
 [fetch]
 	prune = true
 	pruneTags = true
@@ -48,7 +50,7 @@
 [pull]
 	rebase = true
 [rebase]
-	updateRefs = true 
+	updateRefs = true
 	autoSquash = true
 	autoStash = true
 [branch]
@@ -57,6 +59,10 @@
 	ui = auto
 [diff]
 	algorithm = histogram
+	colorMoved = plain
+	colorMovedWS = allow-indentation-change
 # auto apply resolution the same way next time.. not 100% on this one
 [rerere]
 	enabled = true
+[credential "https://dev.azure.com"]
+	useHttpPath = true
