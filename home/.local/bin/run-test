@@ -202,13 +202,22 @@ case $file in
     root=$(find_root package.json) || { echo "run-test: no package.json above $file" >&2; exit 1; }
     # Which runner is a fact in package.json, not a guess from the file name.
     if grep -qE '"(vitest)"[[:space:]]*:' "$root/package.json"; then
-      cmd=(npx vitest run)
+      runner=vitest
     elif grep -qE '"(jest)"[[:space:]]*:' "$root/package.json"; then
-      cmd=(npx jest)
+      runner=jest
     else
       echo "run-test: neither vitest nor jest in $root/package.json" >&2
       exit 1
     fi
+    # Not npx: with no node_modules (a fresh worktree) npx downloads the
+    # registry's latest runner instead of the version the repo pins. Walks up
+    # because a workspace hoists its packages' binaries to the workspace root.
+    bin=$(dir=$root find_root "node_modules/.bin/$runner") || {
+      echo "run-test: no $runner in node_modules above $root; install dependencies first" >&2
+      exit 1
+    }
+    cmd=("$bin/node_modules/.bin/$runner")
+    [[ $runner == vitest ]] && cmd+=(run)
     rel=${file#"$root"/}
     cmd+=("$rel")
     what=$rel
