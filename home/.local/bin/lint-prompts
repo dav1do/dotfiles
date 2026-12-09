@@ -62,13 +62,19 @@ OUTCOME = re.compile(
     re.I,
 )
 
-# Justification prose (--wordy): a sentence that explains a rule instead of stating it. Costs tokens
-# on every load; never affects the exit status.
-WORDY = re.compile(
-    r"\bbecause\b|\bso that\b|\bin order to\b|\b(which|that'?s|this) is why\b|\bthe reason\b"
-    r"|\bNot this:|\botherwise\b",
+# A closed list of exemptions. "Three exceptions, and only these" is wrong the day a fourth turns
+# up, and the reader holding the prose can't tell which one it missed. State the condition that
+# makes something exempt instead, and the reader applies it to the case in front of them.
+# A ban with a named exemption is fine; what's flagged is the claim that the list is complete.
+CLOSED = re.compile(
+    r"\b(and|but) only (these|those|this|that)\b"
+    r"|\bthe (one|only|sole)( standing)? (exception|exemption|exempt case|carve-?out)\b"
+    r"|\b(one|two|three|four|five|six|seven|eight|nine|ten|\d+) (exceptions|exemptions|carve-?outs)\b"
+    r"|\bthe (two|three|four|five|six) (triggers|exceptions|cases that qualify)\b"
+    r"|\bis the (case|one) that qualifies\b",
     re.I,
 )
+# Bare "only when/if" is deliberately not flagged: it introduces a condition, which is the fix.
 
 IGNORE = "lint-prompts:ok"   # put it anywhere on a line to accept that instance
 CODE_EXT = {".js", ".mjs", ".ts", ".tsx", ".py", ".rb", ".go", ".rs", ".sh"}
@@ -86,7 +92,7 @@ def string_lines(text):
     return inside
 
 
-def lint(path, wordy=False):
+def lint(path):
     try:
         text = Path(path).read_text(encoding="utf-8", errors="replace")
     except (OSError, IsADirectoryError):
@@ -112,9 +118,8 @@ def lint(path, wordy=False):
             else:
                 level = "LOW"
             out.append((level, path, n, m.group(0).strip(), line.strip()[:110]))
-        if wordy and (executed is None or n in executed):
-            for m in WORDY.finditer(line):
-                out.append(("WORDY", path, n, m.group(0).strip(), line.strip()[:110]))
+        for m in CLOSED.finditer(line):
+            out.append(("HIGH", path, n, "closed: " + m.group(0).strip(), line.strip()[:110]))
     return out
 
 
@@ -134,8 +139,6 @@ def main():
     ap.add_argument("--diff", action="store_true", help="lint files changed vs HEAD")
     ap.add_argument("--min", choices=["HIGH", "MED", "LOW"], default="MED",
                     help="lowest level to report (default MED)")
-    ap.add_argument("--wordy", action="store_true",
-                    help="also report justification prose (because, so that, Not this: ...)")
     ap.add_argument("-q", "--quiet", action="store_true", help="exit status only")
     a = ap.parse_args()
 
@@ -149,8 +152,8 @@ def main():
             else:
                 targets.append(str(p))
 
-    rank = {"HIGH": 3, "MED": 2, "LOW": 1, "WORDY": 2}
-    hits = [h for t in targets for h in lint(t, a.wordy) if rank[h[0]] >= rank[a.min]]
+    rank = {"HIGH": 3, "MED": 2, "LOW": 1}
+    hits = [h for t in targets for h in lint(t) if rank[h[0]] >= rank[a.min]]
     hits.sort(key=lambda h: (-rank[h[0]], h[1], h[2]))
 
     if not a.quiet:
@@ -160,7 +163,9 @@ def main():
             high = sum(1 for h in hits if h[0] == "HIGH")
             print(f"\n{len(hits)} candidate(s), {high} HIGH. A frequency attached to an outcome is "
                   f"a quota — replace it with the evidence standard it was standing in for.\n"
-                  f"A frequency describing METHOD is fine; this cannot tell them apart, you can.")
+                  f"A frequency describing METHOD is fine; this cannot tell them apart, you can.\n"
+                  f"[closed: …] claims a list of exemptions is complete — state the condition that "
+                  f"makes a case exempt, so a case nobody listed still has an answer.")
     return 1 if any(h[0] == "HIGH" for h in hits) else 0
 
 
