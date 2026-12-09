@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# claude-control — command & control for Claude Code tmux panes
+# claude-control — command & control for agent (claude, codex, devin) tmux panes
 # Usage:
 #   claude-control              — fzf picker with switch/dispatch/spawn/broadcast
 #   claude-control summary      — one-line status for tmux bar
@@ -25,13 +25,31 @@ load_proc_table() {
   done < <(ps -axo pid=,ppid=,args= 2>/dev/null)
 }
 
-# True if the pid or any descendant runs claude. Iterative DFS over the snapshot.
-has_claude_descendant() {
+# The interactive agent a command line runs, by its program's name: gaffer's `claude -p` runs and `codex exec`
+# are headless children of whatever pane started them, and a path holding ".claude" is not claude.
+agent_of_args() {
+  local -a words
+  read -r -a words <<<"$1"
+  local name="${words[0]##*/}"
+  [[ "${words[0]}" == */claude/versions/* ]] && name=claude
+  case "$name" in
+    claude | codex | devin) ;;
+    *) return 1 ;;
+  esac
+  # only the first argument: a prompt is an argument too, and ps splits it into words
+  case "${words[1]:-}" in
+    -p | --print | exec | e) return 1 ;;
+  esac
+  echo "$name"
+}
+
+# The first interactive agent at or under pid. Iterative DFS over the snapshot.
+agent_under() {
   local stack=("$1") cur child
   while ((${#stack[@]})); do
     cur="${stack[-1]}"
     unset 'stack[-1]'
-    [[ "${PROC_ARGS[$cur]:-}" == *claude* ]] && return 0
+    agent_of_args "${PROC_ARGS[$cur]:-}" && return 0
     for child in ${PROC_CHILDREN[$cur]:-}; do
       stack+=("$child")
     done
@@ -47,8 +65,8 @@ list_claude_panes() {
   tmux list-panes -a \
     -F '#{pane_id}|#{session_name}/#{window_name}/#{pane_index}|#{b:pane_current_path}|#{pane_pid}' \
     | while IFS='|' read -r pane_id location dir pid; do
-      has_claude_descendant "$pid" || continue
-      printf '%s \033[36m%s\033[0m \033[2m%s\033[0m\n' "$pane_id" "$location" "$dir"
+      agent=$(agent_under "$pid") || continue
+      printf '%s \033[33m%-6s\033[0m \033[36m%s\033[0m \033[2m%s\033[0m\n' "$pane_id" "$agent" "$location" "$dir"
     done
 }
 
@@ -98,7 +116,7 @@ cmd_broadcast() {
 
   echo ""
   echo "  Broadcast to $count pane(s):"
-  echo "$panes" | awk '{printf "    %s %s\n", $1, $2}'
+  echo "$panes" | awk '{printf "    %s %s %s\n", $1, $2, $3}'
   echo ""
   local prompt=""
   read -r -e -p "  Broadcast > " prompt || true
@@ -154,7 +172,7 @@ cmd_picker() {
   panes=$(list_claude_panes)
 
   if [[ -z "$panes" ]]; then
-    echo "No Claude Code panes found."
+    echo "No agent panes found."
     local answer=""
     read -r -n 1 -p "Spawn a new instance? (y/n) " answer || true
     echo
