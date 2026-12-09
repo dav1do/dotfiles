@@ -212,6 +212,12 @@ phase_files() {
     info ".claude/ (except settings.json, which live owns)"
   fi
 
+  # Claude Code imports this from CLAUDE.md; Devin and pi read it as-is.
+  run mkdir -p "$HOME/.config/devin" "$HOME/.pi/agent"
+  run ln -sf "$HOME/.config/agents/AGENTS.md" "$HOME/.config/devin/AGENTS.md"
+  run ln -sf "$HOME/.config/agents/AGENTS.md" "$HOME/.pi/agent/AGENTS.md"
+  info "AGENTS.md -> devin, pi"
+
   # oh-my-zsh's installer wants this to exist before .zshrc sources plugins.
   run mkdir -p "$HOME/.config/tmux/plugins" "$HOME/bin"
 }

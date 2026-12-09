@@ -21,6 +21,7 @@ copy_dir() {
 
 # ── ~/.config directories (dir-name [extra excludes...]) ──
 CONFIG_DIRS=(
+  agents # AGENTS.md: rules shared by Claude Code (imported), Devin and pi (symlinked)
   gh-dash
   ghostty
   git
