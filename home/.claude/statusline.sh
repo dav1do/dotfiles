@@ -33,6 +33,8 @@ QUERY='
   [ (.model.display_name // "unknown"),
     f1(.context_window.used_percentage),
     fl(.context_window.used_percentage),
+    (.context_window.current_usage | if . == null then "" else
+      (.input_tokens + .cache_creation_input_tokens + .cache_read_input_tokens | tostring) end),
     f0(.rate_limits.five_hour.used_percentage),
     fl(.rate_limits.five_hour.used_percentage),
     s(.rate_limits.five_hour.resets_at),
@@ -51,7 +53,7 @@ QUERY='
     s(.prompt_cache.recache_tokens_if_cold)
   ] | join("")'
 
-IFS=$'\x1f' read -r model used_disp used_int five_disp five_int five_resets \
+IFS=$'\x1f' read -r model used_disp used_int used_tokens five_disp five_int five_resets \
   week_disp week_int week_resets cost_cents lines_added lines_removed \
   cwd worktree_name worktree_branch transcript \
   pc_warm pc_expires pc_recache \
@@ -142,7 +144,12 @@ fi
 # Context window percentage
 if [ -n "$used_disp" ]; then
   pct_color "$used_int"
-  parts+=("${DIM}ctx:${RESET}${REPLY}${used_disp}%${RESET}")
+  ctx_label="${DIM}ctx:${RESET}${REPLY}${used_disp}%${RESET}"
+  if [ -n "$used_tokens" ]; then
+    humanize "$used_tokens"
+    ctx_label="${ctx_label}${DIM}(${REPLY})${RESET}"
+  fi
+  parts+=("$ctx_label")
 fi
 
 # Session (5h) rate limit with reset countdown
