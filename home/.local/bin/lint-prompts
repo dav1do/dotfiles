@@ -8,13 +8,20 @@ and an agent that confirms everything has fully obeyed. Frequencies ("most PRs a
 "reviewer labels run hot", "~15% get dropped") ask about a distribution the agent sees one sample
 of, so it can only produce the rate you named.
 
+A rate you measured is no exception. The reader can't tell a measurement from a target, and it
+doesn't need the number to do the work: "the verifier refuted 11% of findings" in a handoff reads
+as the rate to keep. Give it what to do and the evidence standard; keep the numbers for the human
+reading the report. The same goes for quoting a flagged line from elsewhere: a quote of a quota is
+still a quota to the reader.
+
     lint-prompts SKILL.md workflow.js       # lint specific files
     lint-prompts -r ~/.claude/skills        # walk a directory
     lint-prompts --diff                     # only files changed vs HEAD
     lint-prompts -q ...                     # exit status only
 
 Put `lint-prompts:ok` on a line to accept a justified instance — a frequency about method rather
-than outcome, or prose that quotes a bad prompt in order to explain it. It only works in comments
+than outcome, or prose written for a human that quotes a bad prompt in order to explain it. "It's a
+measurement, not a target" does not justify one. It only works in comments
 and markdown: inside a template literal the marker becomes part of the prompt the agent reads, so
 there the fix is to reword. That is usually the right answer anyway.
 
@@ -163,6 +170,8 @@ def main():
             high = sum(1 for h in hits if h[0] == "HIGH")
             print(f"\n{len(hits)} candidate(s), {high} HIGH. A frequency attached to an outcome is "
                   f"a quota — replace it with the evidence standard it was standing in for.\n"
+                  f"A rate you measured, or a line you quote, is no exception: the reader can't tell it "
+                  f"from a target and doesn't need it to act. Cut it, and keep it in the report to the human.\n"
                   f"A frequency describing METHOD is fine; this cannot tell them apart, you can.\n"
                   f"[closed: …] claims a list of exemptions is complete — state the condition that "
                   f"makes a case exempt, so a case nobody listed still has an answer.")
