@@ -15,7 +15,7 @@ set -euo pipefail
 # than the pane makes glamour hard-wrap and the terminal soft-wrap again.
 # glamour keeps a paragraph's source line breaks, so these only change where the
 # column sits until they drop below the width the file was written at (~88 here).
-readonly MIN_WIDTH=100
+readonly PROSE_WIDTH=90
 readonly MAX_WIDTH=120
 readonly TABLE_WIDTH=150
 readonly POPUP_HEIGHT=90%
@@ -26,8 +26,39 @@ is_markdown() {
   [[ ${1,,} == *.md || ${1,,} == *.markdown || ${1,,} == *.mdx ]]
 }
 
-has_table() {
-  grep -qE '^[[:space:]]*\|' -- "$1"
+# The widest table's natural width in rendered columns, 0 without one: each
+# column's widest cell once inline markup is stripped, plus glamour's " │ "
+# between columns. Measured from source because glamour always stretches a
+# table to the full wrap width, so its output can't say what the table needs.
+table_width() {
+  LC_ALL=en_US.UTF-8 awk '
+    function flush(   i, sum) {
+      if (ncols > 0) {
+        sum = 3 * (ncols - 1) + 2
+        for (i = 1; i <= ncols; i++) sum += w[i]
+        if (sum > best) best = sum
+      }
+      ncols = 0; delete w
+    }
+    /^[[:space:]]*\|/ {
+      line = $0
+      gsub(/\\\|/, "\001", line)
+      sub(/^[[:space:]]*\|/, "", line); sub(/\|[[:space:]]*$/, "", line)
+      if (line ~ /^[-:|[:space:]]+$/) next
+      n = split(line, cell, "|")
+      for (i = 1; i <= n; i++) {
+        c = cell[i]
+        gsub(/\*\*|__|`/, "", c)
+        gsub(/\]\([^)]*\)/, "", c); gsub(/\[/, "", c)
+        gsub(/^[[:space:]]+|[[:space:]]+$/, "", c)
+        if (length(c) > w[i]) w[i] = length(c)
+      }
+      if (n > ncols) ncols = n
+      next
+    }
+    { flush() }
+    END { flush(); print best + 0 }
+  ' "$1"
 }
 
 # A popup can't be resized, so its width is fixed at launch and passed in as
@@ -36,20 +67,23 @@ pane_cols() {
   local cols=${READ_WIDTH:-}
   if [[ -z $cols ]]; then
     cols=$(tmux display -p -t "${TMUX_PANE:-}" '#{pane_width}' 2>/dev/null) || cols=
-    [[ $cols =~ ^[1-9][0-9]*$ ]] || cols=$MIN_WIDTH
+    [[ $cols =~ ^[1-9][0-9]*$ ]] || cols=$PROSE_WIDTH
   fi
   echo "$cols"
 }
 
 text_column() {
-  local file=$1 cols=$2 w
-  # Tables get most of the pane: glamour draws no rule between rows (BorderRow
-  # is left off, with no style key to set it), so narrow cells that wrap three
-  # or four times become unreadable. Width is the only lever.
-  if is_markdown "$file" && has_table "$file"; then
-    w=$TABLE_WIDTH
-  else
-    w=$MAX_WIDTH
+  local file=$1 cols=$2 w=$MAX_WIDTH t
+  # A table gets the width it needs, up to TABLE_WIDTH: glamour draws no rule
+  # between rows (BorderRow is left off, with no style key to set it), and when
+  # squeezed it shrinks every column alike, so a short one ("yes") wraps
+  # mid-word. The cap is there because glamour wraps the whole document at one
+  # width, so a wider table widens every paragraph with it.
+  if is_markdown "$file"; then
+    w=$PROSE_WIDTH
+    t=$(table_width "$file")
+    ((t > TABLE_WIDTH)) && t=$TABLE_WIDTH
+    ((t > w)) && w=$t
   fi
   ((w > cols)) && w=$cols
   echo "$w"
