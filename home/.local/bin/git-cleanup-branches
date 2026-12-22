@@ -89,24 +89,23 @@ print_bucket() { # $1=label  $2..=branches
   printf '  %s\n' "$@"
 }
 
-print_bucket "MERGED into $BASE — safe to delete (-d)" "${merged[@]:-}"
-print_bucket "GONE (remote deleted) — squash-merged or closed PR (-D)" "${gone[@]:-}"
-print_bucket "LOCAL-ONLY (never pushed) — never auto-deleted, review by hand" "${local_only[@]:-}"
-print_bucket "DIVERGED (ahead+behind) — kept" "${diverged[@]:-}"
-print_bucket "ACTIVE (live upstream) — kept" "${active[@]:-}"
+print_bucket "MERGED into $BASE — safe to delete (-d)" ${merged[@]+"${merged[@]}"}
+print_bucket "GONE (remote deleted) — squash-merged or closed PR (-D)" ${gone[@]+"${gone[@]}"}
+print_bucket "LOCAL-ONLY (never pushed) — never auto-deleted, review by hand" ${local_only[@]+"${local_only[@]}"}
+print_bucket "DIVERGED (ahead+behind) — kept" ${diverged[@]+"${diverged[@]}"}
+print_bucket "ACTIVE (live upstream) — kept" ${active[@]+"${active[@]}"}
 
 # Build the deletion list.
 to_delete_safe=()    # use -d
 to_delete_force=()   # use -D
-[ "$DO_MERGED" -eq 1 ] && to_delete_safe=("${merged[@]:-}")
+[ "$DO_MERGED" -eq 1 ] && to_delete_safe=(${merged[@]+"${merged[@]}"})
 
 if [ "$DO_GONE" -eq 1 ]; then
   if [ "$VERIFY_PR" -eq 1 ]; then
     command -v gh >/dev/null 2>&1 || { echo "--verify-pr needs the gh CLI" >&2; exit 1; }
     printf '\nverifying PR state for gone branches via gh...\n'
     kept_unmerged=()
-    for b in "${gone[@]:-}"; do
-      [ -z "$b" ] && continue
+    for b in ${gone[@]+"${gone[@]}"}; do
       state=$(gh pr list --head "$b" --state all --json state --jq '.[0].state // "NONE"' 2>/dev/null || echo "ERR")
       case "$state" in
         MERGED)        to_delete_force+=("$b") ;;
@@ -114,15 +113,12 @@ if [ "$DO_GONE" -eq 1 ]; then
         *)             kept_unmerged+=("$b (PR: $state)") ;;
       esac
     done
-    print_bucket "GONE but kept — PR not merged / not found" "${kept_unmerged[@]:-}"
+    print_bucket "GONE but kept — PR not merged / not found" ${kept_unmerged[@]+"${kept_unmerged[@]}"}
   else
-    to_delete_force=("${gone[@]:-}")
+    to_delete_force=(${gone[@]+"${gone[@]}"})
   fi
 fi
 
-# Compact arrays (strip the ":-" empty placeholder).
-to_delete_safe=("${to_delete_safe[@]}")
-to_delete_force=("${to_delete_force[@]}")
 total=$(( ${#to_delete_safe[@]} + ${#to_delete_force[@]} ))
 
 if [ "$total" -eq 0 ]; then
@@ -138,7 +134,7 @@ if [ "$ASSUME_YES" -ne 1 ]; then
   case "$ans" in y|Y|yes|YES) ;; *) echo "aborted."; exit 0 ;; esac
 fi
 
-for b in "${to_delete_safe[@]}";  do git branch -d "$b"; done
-for b in "${to_delete_force[@]}"; do git branch -D "$b"; done
+for b in ${to_delete_safe[@]+"${to_delete_safe[@]}"};  do git branch -d "$b"; done
+for b in ${to_delete_force[@]+"${to_delete_force[@]}"}; do git branch -D "$b"; done
 
 printf '\ndone.\n'
