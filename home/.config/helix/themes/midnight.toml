@@ -1,0 +1,11 @@
+inherits = "catppuccin_mocha_dim"
+"ui.background" = { fg = "text" }
+
+[palette]
+base = "#111827"
+mantle = "#091420"
+crust = "#060f19"
+cursorline = "#222c41"
+surface0 = "#293650"
+surface1 = "#354565"
+surface2 = "#586781"

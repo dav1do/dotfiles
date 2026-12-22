@@ -1,4 +1,4 @@
-theme = "catppuccin_mocha_dim"
+theme = "midnight"
 
 [editor]
 line-number = "absolute"
