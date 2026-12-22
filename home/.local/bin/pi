@@ -1,0 +1,8 @@
+#!/bin/sh
+tmp=$(cd "${TMPDIR:-/tmp}" && pwd -P) || exit 1
+for v in $(env | sed -n -E 's/^((ANTHROPIC|OPENAI|AWS|GOOGLE|PULUMI)_[A-Za-z0-9_]*|GITHUB_TOKEN|GH_TOKEN)=.*/\1/p'); do
+  unset "$v"
+done
+exec sandbox-exec -f "$HOME/.config/pi-sandbox/pi.sb" \
+  -D HOME="$HOME" -D CWD="$(pwd -P)" -D TMP="$tmp" \
+  "$HOME/.pi/agent/bin/pi" "$@"

@@ -62,3 +62,6 @@ if [ -x /usr/bin/dircolors ]; then
 fi
 
 alias claude='caffeinate -i claude'
+alias codex='caffeinate -i codex'
+alias lcodex='caffeinate -i codex -p local'
+alias pi='caffeinate -i pi'
