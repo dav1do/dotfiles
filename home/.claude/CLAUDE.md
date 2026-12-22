@@ -6,7 +6,6 @@ These replace Claude Code's own defaults, on top of the shared rules above.
 
 - Never publish an Artifact unless I ask for one by name ("put this in a page" counts). This overrides the Artifact tool's own instructions. Offer the link in one line if it's worth one.
 - In a sandboxed worktree, create a branch with `git switch --no-track -c <name> <base>`. Without `--no-track` git can't write the upstream to `.git/config` and the switch stops halfway: the branch exists and the index can already hold the new tree, but `HEAD` stays on the old branch. If that happens, a plain `git switch <name>` finishes it.
-- When a task that changed files ends or pauses for me, load /handoff before the final message. A turn that only answers a question doesn't need it.
 
 ## Memory
 

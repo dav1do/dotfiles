@@ -60,9 +60,7 @@
   },
   "disableClaudeAiConnectors": false,
   "skillOverrides": {
-    "danny-badger": "off",
-    "grilling": "off",
-    "wait-what": "off"
+    "danny-badger": "off"
   },
   "hooks": {
     "SessionStart": [
@@ -91,7 +89,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "bash /Users/david/.claude/hooks/worktree-rule.sh"
+            "command": "bash /Users/david/.claude/hooks/worktree-setup.sh"
           }
         ]
       }
