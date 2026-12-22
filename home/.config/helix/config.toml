@@ -154,11 +154,8 @@ L = ":log-open"
 # `=` because that's already format-selection in normal mode; `:format` is the
 # whole-file version and, unlike `=`, goes through the external formatter too.
 "=" = ":format"
-# z as in zen: this file rendered in a reading column, floated over this pane.
-# `Z` takes the whole tmux window instead. `:update` first — the reader reads
-# from disk, not the buffer.
-z = [":update", ":sh ~/.local/bin/tmux-read --pane '%{file_path_absolute}'"]
-Z = [":update", ":sh ~/.local/bin/tmux-read --window '%{file_path_absolute}'"]
+z = [":update", ":sh ~/.local/bin/read-view --pane '%{file_path_absolute}'"]
+Z = [":update", ":sh ~/.local/bin/read-view --window '%{file_path_absolute}'"]
 # `run-test` resolves the test enclosing the cursor and runs it in a tmux popup
 # over this pane. helix can't do this itself: rust-analyzer offers "run test"
 # through the custom `experimental/runnables` LSP extension, not as a code

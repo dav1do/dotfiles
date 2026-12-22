@@ -1,0 +1,45 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+case ${1:-} in
+  --pane|--window|--render) ;;
+  *) echo "usage: read-view (--pane|--window) FILE" >&2; exit 1 ;;
+esac
+file=${2:?missing file}
+reader=${0%/*}/tmux-read
+if [[ -n ${TMUX:-} ]]; then
+  exec "$reader" "$@"
+fi
+
+if [[ $1 == --render ]]; then
+  # Rex starts at 80x24 until a client sizes the layer.
+  for delay in 0.02 0.04 0.08 0.16; do
+    [[ $(stty size) == "24 80" ]] || break
+    sleep "$delay"
+  done
+  read -r _ cols < <(stty size)
+  READ_WIDTH=$cols exec "$reader" --render "$file"
+fi
+
+: "${REX_BLOCK:?read-view requires Rex or tmux}"
+[[ -f $file && -r $file ]] || {
+  echo "read-view: nothing to read at $file" >&2
+  exit 1
+}
+
+request=$(rex api call -s "$REX_BLOCK" session.view |
+  jq -ec --arg id "$REX_BLOCK" --arg mode "$1" --arg self "$0" --arg file "$file" '
+    .windows[] as $window
+    | $window.layers[].layout | .. | objects | select(.block_id == $id)
+    | {
+        window_id: $window.window_id,
+        bounds: (if $mode == "--window" or $window.zoomed_block_id == $id or $window.tiled_zoomed_block_id == $id
+                 then [0,0,1,1] else .rect end),
+        focus: true,
+        layout: {block: {
+          flavor: "com.superlogical.terminal.shell",
+          label: ($file | split("/") | last),
+          options: {command: [$self, "--render", $file]}
+        }}
+      }')
+rex api call -s "$REX_BLOCK" session.new_layer "$request" >/dev/null
